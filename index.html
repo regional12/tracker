@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Mod Tracker</title>
+
+<style>
+body {
+margin: 0;
+font-family: system-ui, Arial, sans-serif;
+background: #0b0f1a;
+color: #e6e6e6;
+}
+
+header {
+padding: 14px 18px;
+background: #0f1628;
+display: flex;
+justify-content: space-between;
+align-items: center;
+border-bottom: 1px solid #1f2a44;
+}
+
+header input {
+width: 280px;
+padding: 10px;
+border-radius: 8px;
+border: 1px solid #2a3555;
+background: #0b1220;
+color: white;
+}
+
+.container {
+display: flex;
+height: calc(100vh - 55px);
+}
+
+/* Sidebar */
+.sidebar {
+width: 240px;
+background: #0f1628;
+border-right: 1px solid #1f2a44;
+padding: 12px;
+overflow-y: auto;
+}
+
+.sidebar button {
+width: 100%;
+padding: 10px;
+margin-bottom: 8px;
+background: #1b2742;
+border: none;
+border-radius: 8px;
+color: white;
+cursor: pointer;
+transition: 0.2s;
+}
+
+.sidebar button:hover {
+background: #253255;
+}
+
+/* Game cards */
+.game-card {
+background: #141d33;
+padding: 10px;
+margin: 8px 0;
+border-radius: 10px;
+cursor: pointer;
+border: 1px solid #1f2a44;
+transition: 0.2s;
+}
+
+.game-card:hover {
+border-color: #7c3aed;
+box-shadow: 0 0 12px rgba(124, 58, 237, 0.15);
+}
+
+/* Main */
+.main {
+flex: 1;
+padding: 24px;
+overflow-y: auto;
+}
+
+h2 {
+margin-top: 0;
+}
+
+/* Inputs */
+input, select {
+padding: 10px;
+margin: 6px 0;
+border-radius: 8px;
+border: 1px solid #2a3555;
+background: #0b1220;
+color: white;
+outline: none;
+}
+
+/* Mod cards */
+.mod {
+background: #121a2e;
+padding: 12px;
+margin-top: 10px;
+border-radius: 10px;
+border: 1px solid #1f2a44;
+transition: 0.2s;
+}
+
+.mod:hover {
+border-color: #3b82f6;
+transform: translateY(-2px);
+}
+
+/* Button */
+.add {
+padding: 10px 14px;
+background: #3b82f6;
+border: none;
+border-radius: 8px;
+color: white;
+cursor: pointer;
+margin-top: 8px;
+}
+
+.small {
+font-size: 12px;
+opacity: 0.7;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+<div>Mod Tracker</div>
+<input id="search" placeholder="Search mods or games" oninput="render()">
+</header>
+
+<div class="container">
+
+<div class="sidebar">
+<button onclick="addGame()">Add Game</button>
+<div id="gameList"></div>
+</div>
+
+<div class="main">
+<h2 id="title">Select a game</h2>
+
+<input id="modName" placeholder="Mod name">
+<input id="modLink" placeholder="Mod link">
+
+<select id="modCategory">
+<option>Graphics</option>
+<option>Gameplay</option>
+<option>UI</option>
+<option>Performance</option>
+<option>Favorites</option>
+</select>
+
+<select id="modStatus">
+<option>Installed</option>
+<option>Wanted</option>
+<option>Broken</option>
+</select>
+
+<input id="modNotes" placeholder="Notes">
+
+<button class="add" onclick="addMod()">Add Mod</button>
+
+<div id="mods"></div>
+</div>
+
+</div>
+
+<script>
+let data = JSON.parse(localStorage.getItem("modsData")) || {};
+let currentGame = null;
+
+function save() {
+localStorage.setItem("modsData", JSON.stringify(data));
+}
+
+function addGame() {
+let name = prompt("Game name");
+if (!name) return;
+
+if (!data[name]) data[name] = [];
+currentGame = name;
+render();
+}
+
+function setGame(name) {
+currentGame = name;
+render();
+}
+
+function addMod() {
+if (!currentGame) return;
+
+data[currentGame].push({
+name: modName.value,
+link: modLink.value,
+category: modCategory.value,
+status: modStatus.value,
+notes: modNotes.value
+});
+
+modName.value = "";
+modLink.value = "";
+modNotes.value = "";
+
+save();
+render();
+}
+
+function render() {
+let gameList = document.getElementById("gameList");
+let modsDiv = document.getElementById("mods");
+let search = document.getElementById("search").value.toLowerCase();
+
+gameList.innerHTML = "";
+modsDiv.innerHTML = "";
+
+for (let game in data) {
+let div = document.createElement("div");
+div.className = "game-card";
+div.innerText = game;
+div.onclick = () => setGame(game);
+gameList.appendChild(div);
+}
+
+if (!currentGame) return;
+document.getElementById("title").innerText = currentGame;
+
+data[currentGame]
+.filter(m =>
+m.name.toLowerCase().includes(search) ||
+m.category.toLowerCase().includes(search)
+)
+.forEach(mod => {
+let div = document.createElement("div");
+div.className = "mod";
+
+div.innerHTML = `
+<b>${mod.name}</b><br>
+<span class="small">${mod.category} | ${mod.status}</span><br>
+<a href="${mod.link}" target="_blank">Open Link</a><br>
+<span class="small">${mod.notes}</span>
+`;
+
+modsDiv.appendChild(div);
+});
+
+save();
+}
+
+render();
+</script>
+
+</body>
+</html>
